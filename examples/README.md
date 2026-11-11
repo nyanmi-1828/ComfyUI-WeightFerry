@@ -2,7 +2,23 @@
 
 English | [日本語](README_ja.md)
 
-Two Anima workflows with the official Anima base model and an empty LoRA stack. Open them in ComfyUI (drag the file
+## Simple Auto example
+
+Start with [anima_memory_auto.json](anima_memory_auto.json) for a small workflow using only ComfyUI's own nodes and
+**WeightFerry · Memory Saver (Auto)**. It uses the official `anima-base-v1.0.safetensors`,
+`qwen_3_06b_base.safetensors` (CLIP type `qwen_image`) and `qwen_image_vae.safetensors` from the model table below.
+Drag the file onto ComfyUI and select the files in the loaders. The model's precision is left at the loader's
+default. It uses ordinary CLIP Text Encode, a short landscape prompt, seed 42, 512×512, 20 steps, CFG 5,
+`euler` / `normal`, and ordinary VAE Decode. There is no extra-node dependency, LoRA, upscale, TaylorSeer,
+CFG Early-Stop or attention switch. Loading this package still has its documented global effects.
+
+The node reports memory management; `not needed` is a normal planner decision. Read the status definitions in
+the [README](../README.md#read-the-status). The two larger workflows below retain their original settings and
+can change images through their sampler / caching / attention options.
+
+## Larger examples
+
+Two larger Anima workflows with the official Anima base model and an empty LoRA stack. Open them in ComfyUI (drag the file
 onto the canvas); the loaders name the files of [circlestone-labs/Anima](https://huggingface.co/circlestone-labs/Anima)
 (or pick your own).
 
@@ -52,15 +68,15 @@ The values in `anima_txt2img.json` (the draft workflow differs where its table r
 * **Sampling**: every KSampler uses `real` / `tors` (through "Shared sampler") and CFG 5; 16 steps.
 * **CFG early stop**: `hard_stop`, 0.65 for the base image, 0.5 for the upscale.
 * **TaylorSeer**: `adaptive`, `rel_l1_thresh` 0.06, `max_predict_steps` 3, `max_order` 1, `last_enhance` 1;
-  `first_enhance` 8 for the base image, 1 for the upscale (the node's defaults are in the main README's
-  [Usage](../README.md#taylorseer-weightferryspeed)). The draft workflow has TaylorSeer on the base image only.
+  `first_enhance` 8 for the base image, 1 for the upscale (the node's defaults are in the main documentation's
+  [Usage](../docs/USAGE.md#taylorseer-weightferryspeed)). The draft workflow has TaylorSeer on the base image only.
 * **DiT Layer Streaming**: `auto_config` on, `sage_attention` on (without the `sageattention` package installed, one
   warning in the log and ComfyUI's attention runs).
 * **Ultimate SD Upscale** (this package's Ultimate SD Upscale+; bypassed at first, Ctrl+B to use it): 2x,
   denoise 0.38, 16 steps; "USDU tile calculator" (`tile_factor` 4) feeds its tiles and the two additions (see the main
-  README's [Upscaling](../README.md#upscaling-weightferryupscale)).
-* **Without tiles** (Upscale method = 1): the chain in the main README's
-  [Upscaling](../README.md#upscaling-weightferryupscale), with lanczos 0.5 (4x model → 2x) and denoise 0.38. The
+  documentation's [Upscaling](../docs/USAGE.md#upscaling-weightferryupscale)).
+* **Without tiles** (Upscale method = 1): the chain in the main documentation's
+  [Upscaling](../docs/USAGE.md#upscaling-weightferryupscale), with lanczos 0.5 (4x model → 2x) and denoise 0.38. The
   "Upscale factor" node feeds only Ultimate SD Upscale and the tile calculator: for another factor on this path,
   change the lanczos scale and RoPE Scale's `factor`.
 

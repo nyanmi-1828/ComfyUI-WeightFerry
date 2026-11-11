@@ -49,7 +49,7 @@ class WeightFerryDiT:
                 "enabled": ("BOOLEAN", {
                     "default": True,
                     "label_on": "Enabled (True VRAM Streaming)",
-                    "label_off": "Disabled (Full GPU)",
+                    "label_off": "Disabled (ComfyUI memory management)",
                     "tooltip": "Enable layer streaming: DiT blocks are streamed between host RAM and the GPU while the model runs"
                 }),
                 "pin_memory": ("BOOLEAN", {
@@ -145,7 +145,7 @@ class WeightFerryDiT:
     RETURN_NAMES = ("model",)
     FUNCTION = "apply_streaming"
     CATEGORY = "WeightFerry/streaming"
-    TITLE = "⚡ DiT Layer Streaming (low VRAM)"
+    TITLE = "⚡ DiT Layer Streaming (Advanced / 詳細)"
 
     def apply_streaming(
         self,
@@ -166,13 +166,25 @@ class WeightFerryDiT:
         _root=None,
         _key_prefix=None,
         _text_encoder=False,
+        _observer=None,
+        _preserve_attention=False,
+        _manage_budget=True,
     ):
         """_root / _key_prefix / _text_encoder (internal, WeightFerryTextEncoder): stream the layer list of another
         module of this ModelPatcher (``model`` is then a ModelPatcher used as is, not cloned), with patch keys under
         ``_key_prefix``; the forward of ``_root`` is wrapped instead of the diffusion-model wrapper."""
-        if sage_pv_fp16:
-            _install_sage_pv_fp16()
-        _sage_fp16_for_per_item()
+        def report(status, reason, **details):
+            # Optional diagnostics must never interrupt model loading or inference.
+            if _observer is not None:
+                try:
+                    _observer(status, reason, **details)
+                except Exception:
+                    pass
+
+        if not _preserve_attention:
+            if sage_pv_fp16:
+                _install_sage_pv_fp16()
+            _sage_fp16_for_per_item()
         if not enabled:
             log_info("DiT Layer Streaming: Disabled, passing original model.")
             return (model,)
@@ -193,13 +205,16 @@ class WeightFerryDiT:
                 _TE_ROOTS.add(dit)
         if dit is None:
             log_warn("DiT Layer Streaming: Model has no 'diffusion_model', skipping.")
+            report("unsupported", "Model has no diffusion_model")
             return (model,)
 
         device = model_patcher.load_device
         if not comfy.model_management.is_device_cuda(device):
             log_warn("DiT Layer Streaming: Device is not CUDA, skipping.")
+            report("unsupported", "Device is not CUDA")
             return (model_patcher,)
-        _track_input_shape(model_patcher, dit)
+        if not _preserve_attention:
+            _track_input_shape(model_patcher, dit)
 
         if sage_attention:
             # Shared module: affects every clone of this model. Disabling leaves the current function untouched
@@ -210,6 +225,7 @@ class WeightFerryDiT:
         if len(blocks_list) == 0:
             log_warn(f"DiT Layer Streaming: no transformer block list ({', '.join(_BLOCK_LIST_ATTRS)}) on "
                      f"{type(dit).__name__}, skipping.")
+            report("unsupported", "No supported transformer block list")
             return (model_patcher,)
         num_blocks = len(blocks_list)
         # Chunk (sub-block) streaming: WEIGHTFERRY_CHUNK=1 forces it, =0 disables it; auto_config enables it when
@@ -218,7 +234,7 @@ class WeightFerryDiT:
         # VRAM that auto_config kept for re-quantizing LoRA'd scaled fp8 weights after each transfer (None: auto_config
         # not used). The load below may pick "transfer" only when it was kept
         quant_lora_reserved_mb = None
-        if not _text_encoder:
+        if not _text_encoder and _manage_budget:
             vram_budget.set_node_budget(vram_budget_gb)
         vram_budget.apply(device, "DiT")
         if auto_config or _env.get("WEIGHTFERRY_AUTO") == "1":
@@ -229,6 +245,7 @@ class WeightFerryDiT:
             if auto_resident is None:
                 log_info("DiT Layer Streaming [auto]: the whole model fits in VRAM; streaming not used "
                          "(ComfyUI is faster then).")
+                report("not_needed", "The automatic planner says the whole model fits in VRAM")
                 return (model_patcher,)
             resident_blocks = auto_resident
             tiering = TIERING_AUTO
@@ -268,7 +285,11 @@ class WeightFerryDiT:
 
         if num_stream <= 0:
             log_info("DiT Layer Streaming: All blocks resident, no streaming offload registered.")
+            report("not_needed", "All blocks are resident")
             return (model_patcher,)
+
+        if _preserve_attention:
+            _track_input_shape(model_patcher, dit)
 
         if is_double and not pin_memory:
             log_warn(
@@ -290,6 +311,7 @@ class WeightFerryDiT:
 
         # Unique token identifying this patcher's streaming configuration
         owner = object()
+        report("configured", "Streaming configured; waiting for model execution", root=dit, owner=owner)
         use_storage_dtype = host_format == HOST_FORMAT_STORAGE
         self_resident = resident_mode == RESIDENT_MODE_SELF
         env_budget = _env.get("WEIGHTFERRY_RAM_BUDGET_GB")
@@ -439,7 +461,9 @@ class WeightFerryDiT:
                 ring_wait0 = state.ssd_main_wait_s()
                 if prof is not None:
                     prof.begin_forward(torch.cuda.current_stream(state.device))
-                return executor(*args, **kwargs)
+                result = executor(*args, **kwargs)
+                report("applied", "A streaming model forward completed")
+                return result
             finally:
                 if prof is not None:
                     prof.end_forward(torch.cuda.current_stream(state.device))

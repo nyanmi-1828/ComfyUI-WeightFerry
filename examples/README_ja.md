@@ -2,6 +2,21 @@
 
 [English](README.md) | 日本語
 
+## 簡単なAutoの例
+
+[anima_memory_auto.json](anima_memory_auto.json)は ComfyUI 標準ノードと **WeightFerry · Memory Saver (Auto)**
+だけの小さい例です。モデルは公式の `anima-base-v1.0.safetensors`、テキストは `qwen_3_06b_base.safetensors`
+（CLIP type は `qwen_image`）、VAE は `qwen_image_vae.safetensors` を使います。後述のモデル表を参照し、
+ComfyUI へファイルをドラッグして Loader で対象ファイルを選んでください。精度は Loader の既定設定を使います。
+通常の CLIP Text Encode、短い風景の prompt、seed 42、512×512、20 steps、CFG 5、`euler` / `normal`、
+通常の VAE Decode を使います。別のカスタムノード依存・LoRA・拡大・TaylorSeer・CFG Early-Stop・attention 切替は加えません。
+パッケージ読込時の全体設定は通常どおり作用します。
+
+表示はメモリ管理の状態だけです。「不要」は自動設定の正常な判定です。[README の状態説明](../README_ja.md#状態表示の読み方)を確認してください。
+後述の大きい二つの例は従来の設定を保ち、sampler・cache・attention 等の選択によって画像が変わります。
+
+## 大きい例
+
 Anima のワークフローが 2 つあります（公式の Anima の base モデル、空の LoRA スタック）。ComfyUI の画面にドラッグして開いてください。読み込みのノードは [circlestone-labs/Anima](https://huggingface.co/circlestone-labs/Anima) のファイル名になっています（自分のモデルを選んでも構いません）。
 
 | ファイル | 内容 |
@@ -45,10 +60,10 @@ Anima のワークフローが 2 つあります（公式の Anima の base モ�
 
 * **サンプリング**: KSampler はすべて `real` / `tors`（「Shared sampler」経由）、CFG 5、16 ステップ。
 * **CFG の早期停止**: `hard_stop`。本体 0.65、拡大 0.5。
-* **TaylorSeer**: `adaptive`、`rel_l1_thresh` 0.06、`max_predict_steps` 3、`max_order` 1、`last_enhance` 1。`first_enhance` は本体 8、拡大 1（ノードの既定値は本体の README の [使い方](../README_ja.md#taylorseerweightferryspeed)）。下書きのワークフローでは、TaylorSeer は本体の段だけにあります。
+* **TaylorSeer**: `adaptive`、`rel_l1_thresh` 0.06、`max_predict_steps` 3、`max_order` 1、`last_enhance` 1。`first_enhance` は本体 8、拡大 1（ノードの既定値は本体のドキュメントの [使い方](../docs/USAGE_ja.md#taylorseerweightferryspeed)）。下書きのワークフローでは、TaylorSeer は本体の段だけにあります。
 * **DiT Layer Streaming**: `auto_config` オン、`sage_attention` オン（`sageattention` のパッケージが無ければ、ログに警告が 1 行出て ComfyUI のアテンションで動きます）。
-* **Ultimate SD Upscale**（このパッケージの Ultimate SD Upscale+。最初はバイパス。Ctrl+B で使う）: 2 倍、denoise 0.38、16 ステップ。タイルと 2 つの機能の値は「USDU tile calculator」（`tile_factor` 4）から（本体の README の [拡大](../README_ja.md#拡大weightferryupscale)）。
-* **タイルなし**（拡大の方式 = 1）: 本体の README の [拡大](../README_ja.md#拡大weightferryupscale) のつなぎ方で、lanczos 0.5（4 倍のモデルで 2 倍に）、denoise 0.38。「Upscale factor」のノードが効くのは Ultimate SD Upscale とタイルの計算だけです。この経路で倍率を変えるときは、lanczos の倍率と RoPE Scale の `factor` を変えてください。
+* **Ultimate SD Upscale**（このパッケージの Ultimate SD Upscale+。最初はバイパス。Ctrl+B で使う）: 2 倍、denoise 0.38、16 ステップ。タイルと 2 つの機能の値は「USDU tile calculator」（`tile_factor` 4）から（本体のドキュメントの [拡大](../docs/USAGE_ja.md#拡大weightferryupscale)）。
+* **タイルなし**（拡大の方式 = 1）: 本体のドキュメントの [拡大](../docs/USAGE_ja.md#拡大weightferryupscale) のつなぎ方で、lanczos 0.5（4 倍のモデルで 2 倍に）、denoise 0.38。「Upscale factor」のノードが効くのは Ultimate SD Upscale とタイルの計算だけです。この経路で倍率を変えるときは、lanczos の倍率と RoPE Scale の `factor` を変えてください。
 
 ## ライセンス
 

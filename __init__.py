@@ -32,6 +32,7 @@ from .usdu import WeightFerryUltimateSDUpscalePlus  # bundled Ultimate SD Upscal
 from .utils import WeightFerryVAEDecodeExactTiles  # Wan 2.1 VAE decode, tiles with an exact halo
 from .nodes_text_encode import WeightFerryCLIPTextEncodeFile, WeightFerryCLIPTextEncode
 from .nodes_stream_dit import WeightFerryDiT, WeightFerryTextEncoder
+from .streaming.memory_auto import WeightFerryMemoryAuto
 from .samplers.sampler_choice import WeightFerrySamplerChoice
 
 
@@ -102,6 +103,7 @@ except Exception as e:  # noqa: BLE001 -- at import: never stop ComfyUI from loa
 # 3. Node class mappings
 # =========================================================================
 NODE_CLASS_MAPPINGS = {
+    "WeightFerryMemoryAuto": WeightFerryMemoryAuto,
     "WeightFerryCFGEarlyStop": WeightFerryCFGEarlyStop,
     "WeightFerryTaylorSeer": WeightFerryTaylorSeer,
     "WeightFerryUSDUTileCalculator": WeightFerryUSDUTileCalculator,
@@ -122,6 +124,7 @@ NODE_CLASS_MAPPINGS = {
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
+    "WeightFerryMemoryAuto": WeightFerryMemoryAuto.TITLE,
     "WeightFerryCFGEarlyStop": "CFG Early-Stop",
     "WeightFerryTaylorSeer": "TaylorSeer",
     "WeightFerryUSDUTileCalculator": "USDU Tile Calculator",
@@ -129,7 +132,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "WeightFerryReALSampler": "ReAL Sampler",
     "WeightFerryCLIPTextEncodeFile": "CLIP Text Encode (Streamed LLM, from File)",
     "WeightFerryCLIPTextEncode": WeightFerryCLIPTextEncode.TITLE,
-    "WeightFerryDiT": "⚡ DiT Layer Streaming (low VRAM)",
+    "WeightFerryDiT": WeightFerryDiT.TITLE,
     "WeightFerryTextEncoder": "⚡ Text Encoder Layer Streaming (low VRAM)",
     "WeightFerrySamplerChoice": WeightFerrySamplerChoice.TITLE,
     "WeightFerryRoPEScale": "RoPE Scale (large images)",
@@ -142,5 +145,6 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "WeightFerryTGATE": "[prototype] TGATE cross-attention reuse (not adopted)",
 }
 
-__all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS"]
+WEB_DIRECTORY = "./web"
+__all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]
 log_info("WeightFerry: nodes loaded")
